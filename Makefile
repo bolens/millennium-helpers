@@ -1,6 +1,6 @@
 # Makefile for Millennium Helpers local development automation
 
-.PHONY: setup test test-windows test-go build lint lint-go format check-all check-version check-man check-docs check-licensing check-winget check-packaging check-completions check-cli-contract sync-cli-facade sync-git-srcinfo sync-stable-srcinfo sync-bin-srcinfo bump-version test-debian test-ubuntu test-fedora test-all-distros
+.PHONY: setup test test-windows test-go build lint lint-go format check-all check-version check-man check-docs check-licensing check-winget check-packaging check-completions check-cli-contract sync-cli-facade sync-git-srcinfo sync-stable-srcinfo sync-bin-srcinfo bump-version release-gate test-debian test-ubuntu test-fedora test-all-distros
 
 GO ?= go
 CGO_ENABLED ?= 0
@@ -63,6 +63,10 @@ test-all-distros: test test-debian test-ubuntu test-fedora
 
 check-version:
 	bash scripts/ci/check-version-sync.sh
+
+# One-shot release CD gate report for SHA (default HEAD); exit 2 while pending.
+release-gate:
+	bash scripts/ci/release-gate-status.sh $(SHA)
 
 check-man:
 	bash scripts/ci/check-man-pages.sh
