@@ -1,7 +1,7 @@
 class MillenniumHelpers < Formula
   desc "Go CLI and helpers for managing Millennium Steam mods"
   homepage "https://github.com/bolens/millennium-helpers"
-  url "https://github.com/bolens/millennium-helpers/releases/download/v4.1.2/millennium-helpers-v4.1.2-src.tar.gz"
+  url "https://github.com/bolens/millennium-helpers/releases/download/v4.1.3/millennium-helpers-v4.1.3-src.tar.gz"
   sha256 "058931df9770e35f597d994cf8beccf0955524b021f95cfc3aa72585e3781c5d"
   license "MIT"
   head "https://github.com/bolens/millennium-helpers.git", branch: "main"
