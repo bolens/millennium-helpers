@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The `beta` client channel now picks the newest beta or stable release by version. Upgrades and scheduled updates no longer stay on an older beta after its stable release ships, such as v3.7.0-beta.4 after v3.7.0.
+
 ## [4.1.2] - 2026-11-16
 
 ### Fixed

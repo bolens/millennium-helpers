@@ -138,3 +138,60 @@ func TestReadAllLimited(t *testing.T) {
 		t.Fatal("expected response size-limit error")
 	}
 }
+
+func TestSelectBetaTag(t *testing.T) {
+	tests := []struct {
+		name     string
+		releases []release
+		want     string
+	}{
+		{
+			name: "moves to stable when no newer beta exists",
+			releases: []release{
+				{TagName: "v3.7.0"},
+				{TagName: "v3.7.0-beta.4", Prerelease: true},
+				{TagName: "v3.7.0-beta.2", Prerelease: true},
+				{TagName: "v3.6.3"},
+			},
+			want: "v3.7.0",
+		},
+		{
+			name: "returns to beta once a newer beta supersedes stable",
+			releases: []release{
+				{TagName: "v3.8.0-beta.1", Prerelease: true},
+				{TagName: "v3.7.0"},
+			},
+			want: "v3.8.0-beta.1",
+		},
+		{
+			name: "version order wins over list order",
+			releases: []release{
+				{TagName: "v3.6.4"},
+				{TagName: "v3.7.0-beta.10", Prerelease: true},
+				{TagName: "v3.7.0-beta.9", Prerelease: true},
+			},
+			want: "v3.7.0-beta.10",
+		},
+		{
+			name: "drafts and non-beta prereleases are ignored",
+			releases: []release{
+				{TagName: "v3.9.0", Draft: true},
+				{TagName: "v3.8.0-rc.1", Prerelease: true},
+				{TagName: "v3.7.0-beta.1", Prerelease: true},
+				{TagName: "not-a-version"},
+			},
+			want: "v3.7.0-beta.1",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := selectBetaTag(tt.releases)
+			if err != nil || got != tt.want {
+				t.Fatalf("got %q, %v; want %q", got, err, tt.want)
+			}
+		})
+	}
+	if _, err := selectBetaTag([]release{{TagName: "v1.0.0-rc.1", Prerelease: true}}); err == nil {
+		t.Fatal("expected error when no beta or stable release exists")
+	}
+}

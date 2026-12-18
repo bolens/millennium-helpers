@@ -7,7 +7,7 @@ Arch. This is not a Flatpak or NixOS procedure. For Deck or Flatpak, see
 
 The official [Millennium v3.6.3 stable release](https://github.com/SteamClientHomebrew/Millennium/releases/tag/v3.6.3)
 contains the required x64 runtime. We verified it with Steam's SteamRT3 client on
-2026-11-16. A beta/main channel can still resolve to an older, incompatible build.
+2026-11-16. The main channel can still resolve to an older, incompatible build.
 The commands below deliberately select the verified stable archive. Millennium's
 version is separate from the millennium-helpers version.
 

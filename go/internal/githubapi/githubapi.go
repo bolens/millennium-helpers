@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -65,6 +66,7 @@ func readAllLimited(r io.Reader, maxBytes int64) ([]byte, error) {
 type release struct {
 	TagName    string `json:"tag_name"`
 	Prerelease bool   `json:"prerelease"`
+	Draft      bool   `json:"draft"`
 }
 
 // LatestTag returns the Millennium release tag for channel stable|beta|main.
@@ -90,12 +92,7 @@ func LatestTag(channel string) (string, error) {
 			return "", err
 		}
 		if channel == "beta" {
-			for _, r := range releases {
-				if r.Prerelease && strings.Contains(strings.ToLower(r.TagName), "beta") {
-					return r.TagName, nil
-				}
-			}
-			return "", fmt.Errorf("no beta prerelease found")
+			return selectBetaTag(releases)
 		}
 		// main: newest non-beta prerelease, else any prerelease
 		for _, r := range releases {
@@ -112,6 +109,121 @@ func LatestTag(channel string) (string, error) {
 	default:
 		return "", fmt.Errorf("invalid channel %q", channel)
 	}
+}
+
+// selectBetaTag picks the newest beta-channel release. The beta channel follows
+// betas and the stable releases that supersede them, so a finished release
+// such as v3.7.0 wins over v3.7.0-beta.4, and the next newer beta (v3.8.0-beta.1)
+// wins over that stable again. Drafts and non-beta prereleases are
+// ignored. Tags are compared by semantic version, not by list order.
+func selectBetaTag(releases []release) (string, error) {
+	var best string
+	var bestVer semver
+	for _, r := range releases {
+		if r.Draft {
+			continue
+		}
+		if r.Prerelease && !strings.Contains(strings.ToLower(r.TagName), "beta") {
+			continue
+		}
+		v, ok := parseSemver(r.TagName)
+		if !ok {
+			continue
+		}
+		if best == "" || v.compare(bestVer) > 0 {
+			best, bestVer = r.TagName, v
+		}
+	}
+	if best == "" {
+		return "", fmt.Errorf("no beta or stable release found")
+	}
+	return best, nil
+}
+
+// semver is a parsed vMAJOR.MINOR.PATCH[-pre] tag.
+type semver struct {
+	core [3]int
+	pre  []string
+}
+
+func parseSemver(tag string) (semver, bool) {
+	var v semver
+	s := strings.TrimPrefix(strings.TrimSpace(tag), "v")
+	if i := strings.IndexByte(s, '+'); i >= 0 {
+		s = s[:i]
+	}
+	core, pre, hasPre := strings.Cut(s, "-")
+	parts := strings.Split(core, ".")
+	if len(parts) != 3 {
+		return v, false
+	}
+	for i, p := range parts {
+		n, err := strconv.Atoi(p)
+		if err != nil || n < 0 {
+			return v, false
+		}
+		v.core[i] = n
+	}
+	if hasPre {
+		if pre == "" {
+			return v, false
+		}
+		v.pre = strings.Split(pre, ".")
+	}
+	return v, true
+}
+
+// compare follows SemVer 2.0.0 precedence: a release outranks its prereleases,
+// and prerelease identifiers compare numerically when both are numbers.
+func (a semver) compare(b semver) int {
+	for i := range a.core {
+		if a.core[i] != b.core[i] {
+			if a.core[i] < b.core[i] {
+				return -1
+			}
+			return 1
+		}
+	}
+	switch {
+	case len(a.pre) == 0 && len(b.pre) == 0:
+		return 0
+	case len(a.pre) == 0:
+		return 1
+	case len(b.pre) == 0:
+		return -1
+	}
+	for i := 0; i < len(a.pre) && i < len(b.pre); i++ {
+		if c := comparePreIdent(a.pre[i], b.pre[i]); c != 0 {
+			return c
+		}
+	}
+	switch {
+	case len(a.pre) < len(b.pre):
+		return -1
+	case len(a.pre) > len(b.pre):
+		return 1
+	}
+	return 0
+}
+
+func comparePreIdent(a, b string) int {
+	an, aErr := strconv.Atoi(a)
+	bn, bErr := strconv.Atoi(b)
+	switch {
+	case aErr == nil && bErr == nil:
+		switch {
+		case an < bn:
+			return -1
+		case an > bn:
+			return 1
+		}
+		return 0
+	case aErr == nil:
+		return -1
+	case bErr == nil:
+		return 1
+	}
+	return strings.Compare(a, b)
 }
 
 // LinuxArchiveNames returns tarball and checksum asset names for a version (no leading v in ver).
