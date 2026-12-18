@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.3] - 2026-12-18
+
 ### Security
 
 - CI, release, and Nix source builds use Go 1.26.12 for the net/http fixes in GO-2026-7049, GO-2026-7051, and GO-2026-7052.
