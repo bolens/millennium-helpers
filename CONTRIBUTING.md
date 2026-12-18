@@ -66,6 +66,24 @@ Tools fall into three tiers. Install what matches the work you are doing.
 
 Before a release, follow [docs/release_runbook.md](docs/release_runbook.md): at minimum `make check-all` (lint + test-go + test) and `make test-windows`; use `make test-all-distros` when Docker is available.
 
+### Local tooling problems
+
+- **Hooks fail with `No module named pre_commit`.** The generated hooks call the
+  Python that was active at `pre-commit install` time. After a Python upgrade or a
+  move to a version manager, reinstall them with the `pre-commit` now on `PATH`:
+  `pre-commit install -t pre-commit -t pre-push`. Do not push release commits with
+  `--no-verify` to get around this.
+- **A `make` target fails with `ModuleNotFoundError: No module named 'yaml'`.** The
+  first `python3` on `PATH` lacks PyYAML; version-manager shims (mise, pyenv, asdf)
+  often shadow the system interpreter. Install PyYAML into that interpreter, or run
+  the target with the system one first: `PATH=/usr/bin:$PATH make lint`.
+- **govulncheck fails on an unchanged `main`.** A new Go standard-library advisory
+  needs a toolchain bump; follow the
+  [release runbook](docs/release_runbook.md#go-toolchain-bumps).
+- **shellcheck reports SC2337 after an upgrade.** shellcheck 0.12 flags `grep -q`
+  reading a pipe under `pipefail`, because an early exit can turn a match into a
+  miss. Read from a variable instead: `grep -q PATTERN <<<"$output"`.
+
 ## Security
 
 See [SECURITY.md](SECURITY.md) for vulnerability reporting and [docs/security_troubleshooting.md](docs/security_troubleshooting.md) for design notes. Full docs index: [docs/README.md](docs/README.md).
