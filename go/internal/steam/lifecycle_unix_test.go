@@ -5,8 +5,10 @@ package steam
 import (
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -186,5 +188,64 @@ func TestMalformedRelaunchArgumentsPreserveState(t *testing.T) {
 	}
 	if _, err := os.Stat(state); err != nil {
 		t.Fatal("lost recovery state", err)
+	}
+}
+
+func TestSteamLaunchScriptOutsideUnitIsDirect(t *testing.T) {
+	got := steamLaunchScript("steam -silent", map[string]string{"DISPLAY": ":0"}, false)
+	if got != "exec env DISPLAY=':0' steam -silent" {
+		t.Fatalf("unexpected direct launch script: %s", got)
+	}
+}
+
+func TestSteamLaunchScriptLeavesSystemdUnit(t *testing.T) {
+	if _, err := os.Stat("/bin/sh"); err != nil {
+		t.Skip("needs /bin/sh")
+	}
+	tests := []struct {
+		name      string
+		busUp     bool
+		steamExit int
+		want      string
+	}{
+		{name: "scoped when user manager is reachable", busUp: true, want: "systemd-run steam -silent\n"},
+		{name: "direct when user manager is unreachable", busUp: false, want: "steam -silent\n"},
+		{name: "steam failure after scoped launch does not relaunch", busUp: true, steamExit: 3, want: "systemd-run steam -silent\n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			bin := t.TempDir()
+			logFile := filepath.Join(bin, "calls.log")
+			busExit := "1"
+			if tt.busUp {
+				busExit = "0"
+			}
+			writeScript := func(name, body string) {
+				t.Helper()
+				if err := os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/sh\n"+body), 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			writeScript("systemctl", "exit "+busExit+"\n")
+			// systemd-run --scope execs the command after registering the scope.
+			writeScript("systemd-run", "printf 'systemd-run ' >>\"$CALLS\"\nwhile [ \"$1\" != -- ]; do shift; done\nshift\nexec \"$@\"\n")
+			writeScript("steam", "echo \"steam $*\" >>\"$CALLS\"\nexit "+strconv.Itoa(tt.steamExit)+"\n")
+
+			script := steamLaunchScript("steam -silent", nil, true)
+			cmd := exec.Command("/bin/sh", "-c", script)
+			cmd.Env = []string{"PATH=" + bin + ":/usr/bin:/bin", "CALLS=" + logFile}
+			err := cmd.Run()
+			var exitErr *exec.ExitError
+			if tt.steamExit == 0 && err != nil || tt.steamExit != 0 && (!errors.As(err, &exitErr) || exitErr.ExitCode() != tt.steamExit) {
+				t.Fatalf("launch exit: %v", err)
+			}
+			got, err := os.ReadFile(logFile)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != tt.want {
+				t.Fatalf("calls %q, want %q", got, tt.want)
+			}
+		})
 	}
 }
