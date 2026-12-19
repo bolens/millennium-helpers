@@ -1,7 +1,7 @@
 # Maintainer: bolens <https://github.com/bolens>
 # From-source package: builds the Go dispatcher from the tagged source tree.
 pkgname=millennium-helpers
-pkgver=4.1.2
+pkgver=4.1.3
 pkgrel=1
 pkgdesc="Millennium helpers (from source) — Go strangler CLI plus shell helpers/MCP"
 arch=('x86_64' 'aarch64')
@@ -24,7 +24,7 @@ _srcdir="millennium-helpers-${pkgver}"
 source=("${url}/releases/download/v${pkgver}/millennium-helpers-v${pkgver}-src.tar.gz"
         "millennium-helpers.sudoers")
 noextract=("${_srcarchive}")
-sha256sums=('058931df9770e35f597d994cf8beccf0955524b021f95cfc3aa72585e3781c5d'
+sha256sums=('60d1929e605e3bc20a483292e4ee852d2f232907cb07a027963b0c651c2ef976'
             'b242d171bced3313da83fb6bfd6b29fdaf17fec28892b6e38435d7dd321949bd')
 
 prepare() {

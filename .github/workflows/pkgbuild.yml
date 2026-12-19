@@ -78,7 +78,7 @@ jobs:
         run: |
           useradd -m builduser
           echo "builduser ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
-          cp -r "$GITHUB_WORKSPACE" /home/builduser/millennium-helpers
+          cp -R "$GITHUB_WORKSPACE" /home/builduser/millennium-helpers
           chown -R builduser:builduser /home/builduser/millennium-helpers
           su builduser -c 'git config --global --add safe.directory /home/builduser/millennium-helpers'
 
