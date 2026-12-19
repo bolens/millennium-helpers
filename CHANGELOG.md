@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Arch packages create `/etc/sudoers.d` with mode 0750, matching the `sudo` package, so installs and upgrades no longer warn that its permissions differ.
+
 ## [4.1.3] - 2026-12-18
 
 ### Security
