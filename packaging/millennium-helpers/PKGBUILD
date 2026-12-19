@@ -44,7 +44,9 @@ build() {
 package() {
   # shellcheck source=/dev/null
   source "${startdir}/arch-unix-install.sh"
-  install -Dm440 "${srcdir}/millennium-helpers.sudoers" "${pkgdir}/etc/sudoers.d/millennium-helpers"
+  # Match the sudo package's 0750 so upgrades do not warn about /etc/sudoers.d.
+  install -dm750 "${pkgdir}/etc/sudoers.d"
+  install -m440 "${srcdir}/millennium-helpers.sudoers" "${pkgdir}/etc/sudoers.d/millennium-helpers"
   cd "${srcdir}/${_srcdir}"
   _arch_install_unix_helpers
 }
