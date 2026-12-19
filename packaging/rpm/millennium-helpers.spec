@@ -1,10 +1,10 @@
 Name:           millennium-helpers
-Version: 4.1.2
+Version: 4.1.3
 Release: 1%{?dist}
 Summary:        Millennium helpers (from source) — Go strangler CLI plus shell helpers/MCP
 License:        MIT
 URL:            https://github.com/bolens/millennium-helpers
-%global source_sha256 058931df9770e35f597d994cf8beccf0955524b021f95cfc3aa72585e3781c5d
+%global source_sha256 60d1929e605e3bc20a483292e4ee852d2f232907cb07a027963b0c651c2ef976
 Source0:        https://github.com/bolens/millennium-helpers/releases/download/v%{version}/millennium-helpers-v%{version}-src.tar.gz
 # Source0 sha256: %{source_sha256}
 

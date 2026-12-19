@@ -117,10 +117,11 @@ Steam restart by checking for Millennium startup messages and its menu in Steam.
 
 ### Older beta releases
 
-A beta or main channel can resolve to a release older than the installed stable
-client. Upgrade and rollback refuse an archive missing the x64 components when
+The beta channel installs the newest beta or stable release by version, so a
+stable release replaces the betas it finishes. The main channel can still
+resolve to a release older than the installed stable client. Upgrade and rollback refuse an archive missing the x64 components when
 a targeted Steam installation uses SteamRT3. The active runtime and hooks are
-kept intact. Keep the selected channel if you want to wait for a compatible beta,
+kept intact. Keep the selected channel if you want to wait for a compatible build,
 or explicitly run `millennium upgrade --channel stable --yes` to install stable.
 Doctor does not silently change your selected channel.
 

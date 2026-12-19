@@ -342,10 +342,31 @@ func relaunchFromState(username, home string, launch func(string, string, map[st
 	return true, launch(username, cmd, vals)
 }
 
+// insideSystemdUnit reports whether this process runs in a systemd unit, such
+// as the scheduled update service. systemd stops every process left in a
+// oneshot unit's cgroup when it exits, so a relaunch must leave that cgroup.
+func insideSystemdUnit() bool {
+	return os.Getenv("INVOCATION_ID") != "" && lookPath("systemd-run")
+}
+
+// steamLaunchScript returns the shell script that starts Steam. Inside a
+// systemd unit it starts Steam in its own transient user scope so the client
+// outlives the update service. It falls back to a direct launch when the
+// user's service manager is unreachable.
+func steamLaunchScript(command string, env map[string]string, inUnit bool) string {
+	direct := "exec " + steamCommand(command, env)
+	if !inUnit {
+		return direct
+	}
+	probe := steamCommand("systemctl --user show-environment", env)
+	scoped := steamCommand("systemd-run --user --scope --collect --quiet -- "+command, env)
+	return probe + " >/dev/null 2>&1 && exec " + scoped + " || " + direct
+}
+
 // startSteamCommand detaches the launcher from the maintenance process, but waits
 // for observable startup before allowing relaunch state to be discarded.
 func startSteamCommand(username, command string, env map[string]string) error {
-	full := "exec " + steamCommand(command, env)
+	full := steamLaunchScript(command, env, insideSystemdUnit())
 	var cmd *exec.Cmd
 	if effectiveUID() == 0 {
 		cmd = exec.Command("runuser", username, "-c", full)
