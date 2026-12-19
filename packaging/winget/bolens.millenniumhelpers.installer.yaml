@@ -6,12 +6,12 @@
 PackageIdentifier: bolens.millenniumhelpers
 PackageVersion: 4.1.3
 MinimumOSVersion: 10.0.0.0
-ReleaseDate: 2026-12-18
+ReleaseDate: 2026-12-19
 Installers:
 - Architecture: x64
   InstallerType: zip
   InstallerUrl: https://github.com/bolens/millennium-helpers/releases/download/v4.1.3/millennium-helpers-v4.1.3-windows-amd64.zip
-  InstallerSha256: "F29E9C89D9D73026204DDC81EFEF3522E17FEFAE92B6BC349D6EB0671DC1F1BD"
+  InstallerSha256: "32D149B162D0A2DF50B0B77B5738A7B40614CE9E3C9AC84816AD3E9AB61515CC"
   UpgradeBehavior: uninstallPrevious
 ManifestType: installer
 ManifestVersion: 1.5.0
