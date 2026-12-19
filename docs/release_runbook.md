@@ -52,6 +52,13 @@ make test-windows
 make test-all-distros
 ```
 
+`make lint` includes govulncheck. A new Go standard-library advisory can fail it on
+an unchanged `main`; when the report says `Fixed in: <pkg>@go1.X.Y`, land a
+[Go toolchain bump](#go-toolchain-bumps) first and release after it.
+
+If hooks fail with `No module named pre_commit`, or a `make` target cannot import
+`yaml`, see [CONTRIBUTING.md § Local tooling problems](../CONTRIBUTING.md#local-tooling-problems).
+
 `make check-all` is shorthand for `make lint` + `make test-go` + `make test`. Prefer running `make test-windows` as well before tagging. If `pwsh` or Docker is missing, install them (or use the Dev Container) rather than skipping those gates for a release.
 
 Extra packaging gates (also covered by some CI workflows):
@@ -132,11 +139,14 @@ gh pr merge --auto --squash --delete-branch
 ```
 
 Queue squash auto-merge after opening the PR. GitHub merges only after the
-required PR checks pass. Do not push the release commit directly to `main` or
-bypass branch protection. After merging:
+required PR checks pass (Go tests on Linux, Windows, and macOS, plus Woodpecker).
+Do not push the release commit directly to `main` or bypass branch protection.
+Wait for the merge instead of merging again by hand:
 
 ```bash
-gh pr merge --squash --delete-branch
+gh event listen --resource "$(gh pr view --json url --jq .url)" \
+  --event com.github.pull_request.state.changed.v1 --timeout 2h
+gh pr view --json state --jq .state   # MERGED
 git switch main
 git pull --ff-only origin main
 ```
@@ -149,27 +159,23 @@ Before tagging, confirm the merged commit on `main` is green. PR checks alone ar
 not sufficient because the release gate queries runs for the exact tag SHA.
 
 ```bash
-SHA="$(git rev-parse HEAD)"
-gh run list --commit "$SHA" --limit 30
-gh api "repos/bolens/millennium-helpers/commits/$SHA/status" \
-  --jq '.statuses[] | select(.context == "ci/woodpecker/push/woodpecker") | .state'
-
-# Required for the release CD gate (latest completed run must be success on this SHA):
-for wf in \
-  test-suite.yml completions.yml go.yml \
-  package-manifests.yml \
-  powershell-lint.yml codeql.yml
-do
-  echo "=== $wf ==="
-  gh run list --commit "$SHA" --workflow "$wf" --limit 3
-done
-
-# Packaging installs/audits that need published assets are gated later in release finalize:
-# homebrew.yml, pkgbuild.yml, package-install-windows.yml, etc.
-
-# Investigate failures:
-# gh run view <run-id> --log-failed
+make release-gate            # or: make release-gate SHA=<commit>
 ```
+
+[`scripts/ci/release-gate-status.sh`](../scripts/ci/release-gate-status.sh) reads the
+required workflow list from `release.yml`, so it cannot drift from the real gate. It
+exits `0` when green, `1` when a run failed, and `2` while runs are pending. Run it
+again until it reports green; inspect failures with `gh run view <run-id> --log-failed`.
+
+Every gate workflow filters `main` pushes by path, so a release commit that touches
+only versions and packaging may show some of them as
+`not run (path filter; runs on tag push)`. That is expected: GitHub ignores path
+filters for tag pushes, and the CD gate waits for those runs on the tag SHA. Before
+tagging, Woodpecker must be green and every workflow that did run must be green.
+
+Packaging installs and audits that need published assets (`homebrew.yml`,
+`pkgbuild.yml`, `package-install-windows.yml`, and similar) are checked later, when
+the release is finalized, not by this gate.
 
 Critical workflows for a release commit (**CD pre-build gate** — all must pass on the tag SHA):
 
@@ -183,7 +189,7 @@ Critical workflows for a release commit (**CD pre-build gate** — all must pass
 
 `skip_ci_gate` on workflow_dispatch is allowed only for `tag_name=v-draft`. Real `vX.Y.Z` tags always wait for the gate before building assets.
 
-Do **not** tag while Woodpecker, the Test Suite, or Completions CI is red.
+Do **not** tag while `make release-gate` reports a failure or pending run.
 
 ---
 
@@ -196,7 +202,9 @@ git push origin "vX.Y.Z"
 
 This starts **CD: Deployment & Release Automation**, which:
 
-1. Waits for **Test Suite + Woodpecker + Completions** success on that commit SHA
+1. Waits for the Woodpecker main-push status and the latest completed run of every
+   workflow in `REQUIRED_WORKFLOWS` (Test Suite, Completions, Go, Package Manifests,
+   PowerShell Script Analysis, CodeQL) to succeed on that commit SHA
 2. Builds versioned OS/arch bin packs, `-src` archives, standalone Go binaries, checksums, and an SPDX JSON SBOM
 3. Creates GitHub build-provenance attestations for real-tag release assets
 4. Creates a **draft** GitHub release
@@ -210,6 +218,7 @@ Monitor:
 
 ```bash
 gh run list --workflow release.yml --limit 5
+make release-gate SHA=vX.Y.Z   # after the tag push, every workflow must be green
 gh release list --limit 3
 gh pr list --search "packaging" --state open
 ```
@@ -231,12 +240,49 @@ gh pr list --search "packaging" --state open
 | Failure | Action |
 | --- | --- |
 | Local lint/tests fail | Fix before tagging |
+| govulncheck reports a Go standard-library advisory | Land a [Go toolchain bump](#go-toolchain-bumps) on `main` first |
+| Pre-push hook fails before running checks | Repair local tooling ([CONTRIBUTING.md § Local tooling problems](../CONTRIBUTING.md#local-tooling-problems)); do not skip hooks for release commits |
 | CI red on `main` after bump | Fix forward on `main`; do not tag yet |
 | Tag already pushed, CI red | Fix on `main` and publish a new patch release. Do not move a published tag. |
 | Draft exists, packaging PR CI fails | Fix packaging on the PR branch; merge manually; publish draft with `gh release edit vX.Y.Z --draft=false` |
 | `PACKAGING_PAT` missing | Draft assets may still upload; finish packaging PR + publish manually |
 
 Never force-push `main`. Prefer a new patch tag (`vX.Y.Z+1`) if the draft was already published with bad assets.
+
+---
+
+## Go toolchain bumps
+
+The Go patch version is pinned in eight places that must move together, or CI,
+Woodpecker, Nix, and local scans disagree:
+
+| File | Field |
+| --- | --- |
+| `go/go.mod` | `toolchain go1.X.Y` |
+| `.github/workflows/go.yml` | `GO_VERSION` (and its comment) |
+| `.github/workflows/release.yml` | `go-version` |
+| `.github/workflows/package-manifests.yml` | `go-version` |
+| `.github/workflows/package-install-windows.yml` | `go-version` |
+| `.woodpecker.yml` | `golang:1.X.Y-trixie@sha256:<digest>` |
+| `nix/go.nix` | `version`, `src` URL, and `hash` |
+| `scripts/ci/check-govulncheck.sh` | `GOTOOLCHAIN` default (and its comment) |
+
+Get the pinned values from upstream rather than copying them from an advisory:
+
+```bash
+# Confirm the new toolchain clears the scan before editing anything
+GOTOOLCHAIN=go1.X.Y bash scripts/ci/check-govulncheck.sh
+# Woodpecker image digest
+docker buildx imagetools inspect docker.io/library/golang:1.X.Y-trixie | grep -m1 Digest
+# Nix source hash (SRI form)
+nix --extra-experimental-features nix-command store prefetch-file https://go.dev/dl/go1.X.Y.src.tar.gz
+```
+
+Then search for the old version, for example
+`grep -rnF '1.X.OLD' --exclude-dir=.git .`, to catch prose references. Leave
+`CHANGELOG.md` history and `specs/` records as they are. Add a `### Security`
+changelog entry naming the advisories, and run `make lint test-go` before opening
+the PR.
 
 ---
 
@@ -260,19 +306,11 @@ make test
 git add -A && git commit -m "release: vX.Y.Z …"
 git push -u origin HEAD
 gh pr create --base main --fill
-gh pr checks --watch
-gh pr merge --squash --delete-branch
+gh pr merge --auto --squash --delete-branch
+gh event listen --resource "$(gh pr view --json url --jq .url)" \
+  --event com.github.pull_request.state.changed.v1 --timeout 2h
 git switch main && git pull --ff-only origin main
-SHA="$(git rev-parse HEAD)"
-gh run list --commit "$SHA" --limit 30
-for wf in \
-  test-suite.yml completions.yml go.yml \
-  package-manifests.yml \
-  powershell-lint.yml
-do
-  gh run list --commit "$SHA" --workflow "$wf" --limit 3
-done
-# wait until gate workflows are success on this SHA, then:
+make release-gate   # repeat until it reports green (exit 0)
 
 git tag -s vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z
 gh run list --workflow release.yml --limit 3

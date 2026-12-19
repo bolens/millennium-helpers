@@ -25,7 +25,8 @@ if [[ -z "$base" ]]; then
   exit 0
 fi
 
-if ! git diff --name-only "$base"...HEAD | grep -qE '^(tests/windows/|completions/powershell/|go/internal/install/|packaging/chocolatey/)'; then
+changed="$(git diff --name-only "$base"...HEAD)"
+if ! grep -qE '^(tests/windows/|completions/powershell/|go/internal/install/|packaging/chocolatey/)' <<<"$changed"; then
   echo "skip: no Windows-related changes in $base...HEAD"
   exit 0
 fi

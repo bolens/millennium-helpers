@@ -26,8 +26,8 @@ permissions:
   contents: read
 
 env:
-  # Exact patch: stdlib CVEs need ≥1.26.11; golangci-lint must support the Go 1.26 compiler.
-  GO_VERSION: "1.26.11"
+  # Exact patch: stdlib CVEs need ≥1.26.12; golangci-lint must support the Go 1.26 compiler.
+  GO_VERSION: "1.26.12"
 
 jobs:
   test:
@@ -45,7 +45,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version: ${{ env.GO_VERSION }}
           cache-dependency-path: go/go.sum
@@ -487,7 +487,7 @@ jobs:
             test -L "$steam/ubuntu12_64/libXtst.so.6"
           else
             # macOS must not propose Linux bootstrap or runtime repairs.
-            if echo "$out" | grep -Eq 'bootstrap|runtime helpers'; then
+            if grep -Eq 'bootstrap|runtime helpers' <<<"$out"; then
               echo 'Unexpected Linux repair in macOS preview' >&2
               exit 1
             fi

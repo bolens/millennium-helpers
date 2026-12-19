@@ -1,10 +1,10 @@
 {
-    "version": "4.1.2",
+    "version": "4.1.3",
     "description": "Millennium helpers (from source tag) \u2014 builds Go dispatcher; PATH entry is millennium.exe (millennium <cmd>).",
     "homepage": "https://github.com/bolens/millennium-helpers",
     "license": "MIT",
-    "url": "https://github.com/bolens/millennium-helpers/releases/download/v4.1.2/millennium-helpers-v4.1.2-src.zip",
-    "hash": "2eb6207fff928704d2777c690c6071dcff0bf0b53f8f04cfd19b8b0bad27df52",
+    "url": "https://github.com/bolens/millennium-helpers/releases/download/v4.1.3/millennium-helpers-v4.1.3-src.zip",
+    "hash": "59b4d95ecb758778f7694eedf8cafc6cd79963ef97395ddced0919774c2e4384",
     "bin": [
         [
             "scripts\\windows\\millennium.exe",
@@ -54,7 +54,7 @@
         "url": "https://github.com/bolens/millennium-helpers/releases/download/v$version/millennium-helpers-v$version-src.zip",
         "extract_dir": "millennium-helpers-$version"
     },
-    "extract_dir": "millennium-helpers-4.1.2",
+    "extract_dir": "millennium-helpers-4.1.3",
     "pre_install": [
         "$exe = Join-Path $dir 'scripts\\windows\\millennium.exe'",
         "if (!(Test-Path -LiteralPath $exe)) {",

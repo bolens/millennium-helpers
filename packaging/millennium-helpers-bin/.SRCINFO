@@ -1,6 +1,6 @@
 pkgbase = millennium-helpers-bin
 	pkgdesc = Millennium helpers (prebuilt release assets) — Go dispatcher when present, plus shell helpers/MCP
-	pkgver = 4.1.2
+	pkgver = 4.1.3
 	pkgrel = 1
 	url = https://github.com/bolens/millennium-helpers
 	install = millennium-helpers.install
@@ -20,9 +20,9 @@ pkgbase = millennium-helpers-bin
 	conflicts = millennium-helpers
 	conflicts = millennium-helpers-git
 	backup = etc/sudoers.d/millennium-helpers
-	source = https://github.com/bolens/millennium-helpers/releases/download/v4.1.2/millennium-helpers-v4.1.2-linux-amd64.tar.gz
+	source = https://github.com/bolens/millennium-helpers/releases/download/v4.1.3/millennium-helpers-v4.1.3-linux-amd64.tar.gz
 	source = millennium-helpers.sudoers
-	sha256sums = c2e15a0b0824c1bb34a9800dee9f9822209c2d7b45a289470d10bd96dc0baa8c
+	sha256sums = 4113137599cf6c2c5420149191bc7c1f7dbdfd17af41b3b6e30ba2bd1413a316
 	sha256sums = b242d171bced3313da83fb6bfd6b29fdaf17fec28892b6e38435d7dd321949bd
 
 pkgname = millennium-helpers-bin

@@ -1,10 +1,10 @@
 Name:           millennium-helpers-bin
-Version: 4.1.2
+Version: 4.1.3
 Release: 1%{?dist}
 Summary:        Millennium helpers (prebuilt release assets)
 License:        MIT
 URL:            https://github.com/bolens/millennium-helpers
-%global source_sha256 c2e15a0b0824c1bb34a9800dee9f9822209c2d7b45a289470d10bd96dc0baa8c
+%global source_sha256 4113137599cf6c2c5420149191bc7c1f7dbdfd17af41b3b6e30ba2bd1413a316
 Source0:        https://github.com/bolens/millennium-helpers/releases/download/v%{version}/millennium-helpers-v%{version}-linux-amd64.tar.gz
 # Source0 sha256: %{source_sha256}
 

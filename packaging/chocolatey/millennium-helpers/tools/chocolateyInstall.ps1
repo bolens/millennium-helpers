@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $toolsDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
-$version = '4.1.2'
+$version = '4.1.3'
 $url = "https://github.com/bolens/millennium-helpers/releases/download/v$version/millennium-helpers-v$version-windows-amd64.zip"
-$checksum = 'f29e9c89d9d73026204ddc81efef3522e17fefae92b6bc349d6eb0671dc1f1bd'
+$checksum = '32d149b162d0a2df50b0b77b5738a7b40614ce9e3c9ac84816ad3e9ab61515cc'
 
 $packageArgs = @{
   packageName   = 'millennium-helpers'
