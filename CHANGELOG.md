@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.3] - 2026-12-18
+
 ### Security
 
 - CI, release, and Nix source builds use Go 1.26.12 for the net/http fixes in GO-2026-7049, GO-2026-7051, and GO-2026-7052.
@@ -15,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The Windows pre-push check no longer skips Pester when a matching file list ends its pipe early.
 - The `beta` client channel now picks the newest beta or stable release by version. Upgrades and scheduled updates no longer stay on an older beta after its stable release ships, such as v3.7.0-beta.4 after v3.7.0.
+- Scheduled updates on Linux relaunch Steam in its own systemd user scope, so the client is no longer stopped when the update service finishes.
 
 ## [4.1.2] - 2026-11-16
 

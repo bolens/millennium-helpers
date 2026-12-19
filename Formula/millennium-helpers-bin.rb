@@ -11,22 +11,22 @@ class MillenniumHelpersBin < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/bolens/millennium-helpers/releases/download/v4.1.2/millennium-helpers-v4.1.2-darwin-arm64.tar.gz"
+      url "https://github.com/bolens/millennium-helpers/releases/download/v4.1.3/millennium-helpers-v4.1.3-darwin-arm64.tar.gz"
       sha256 "b853466a9aa25615b3fc1cc433d4d34090222fc67a1ffeb0bddbb9b1bde32704"
     end
     on_intel do
-      url "https://github.com/bolens/millennium-helpers/releases/download/v4.1.2/millennium-helpers-v4.1.2-darwin-amd64.tar.gz"
+      url "https://github.com/bolens/millennium-helpers/releases/download/v4.1.3/millennium-helpers-v4.1.3-darwin-amd64.tar.gz"
       sha256 "051b24b06f1f946bea4c6868e0ef4f2eacbace29e4b70129297d37c13590b1e3"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/bolens/millennium-helpers/releases/download/v4.1.2/millennium-helpers-v4.1.2-linux-arm64.tar.gz"
+      url "https://github.com/bolens/millennium-helpers/releases/download/v4.1.3/millennium-helpers-v4.1.3-linux-arm64.tar.gz"
       sha256 "231d831973292c59e4fcaeeabfe2da3db2dc21fe4af2827d91664046a7e10934"
     end
     on_intel do
-      url "https://github.com/bolens/millennium-helpers/releases/download/v4.1.2/millennium-helpers-v4.1.2-linux-amd64.tar.gz"
+      url "https://github.com/bolens/millennium-helpers/releases/download/v4.1.3/millennium-helpers-v4.1.3-linux-amd64.tar.gz"
       sha256 "c2e15a0b0824c1bb34a9800dee9f9822209c2d7b45a289470d10bd96dc0baa8c"
     end
   end
